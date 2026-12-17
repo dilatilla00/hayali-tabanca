@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabanca">
+<meta name="theme-color" content="#0b0d10">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Hayali Tabanca</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;background:#0b0d10;color:#eef;font-family:-apple-system,system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+  .screen{position:fixed;inset:0;display:none}
+  .screen.on{display:block}
+  /* ---------- lobi ---------- */
+  #lobby{overflow:auto;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
+  #lobby h1{margin:8px 0 4px;font-size:34px;letter-spacing:-1px}
+  #lobby h1 span{color:#ff4d3d}
+  .sub{color:#9aa3b2;margin:0 0 22px;font-size:15px;line-height:1.4}
+  label{display:block;font-size:13px;color:#9aa3b2;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.08em}
+  input{width:100%;padding:14px;border-radius:12px;border:1px solid #2a3140;background:#141922;color:#fff;font-size:18px}
+  button{font:inherit;border:0;border-radius:12px;padding:14px 18px;font-size:17px;font-weight:600;cursor:pointer}
+  .primary{background:#ff4d3d;color:#fff;width:100%;margin-top:22px}
+  .primary:disabled{opacity:.35}
+  .ghost{background:#1c2330;color:#dfe6f3}
+  #calibWrap{position:relative;width:100%;aspect-ratio:3/4;max-height:52vh;border-radius:16px;overflow:hidden;background:#000;margin-top:6px}
+  #calibVideo{width:100%;height:100%;object-fit:cover}
+  #calibBox{position:absolute;left:30%;top:35%;width:40%;height:30%;border:3px dashed #fff;border-radius:10px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+  #calibHint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:14px;text-shadow:0 1px 3px #000}
+  .row{display:flex;gap:10px;align-items:center;margin-top:10px}
+  #swatch{width:52px;height:52px;border-radius:12px;border:2px solid #fff3;flex:none;background:repeating-linear-gradient(45deg,#222 0 6px,#333 6px 12px)}
+  #invite{display:none;gap:16px;align-items:center;background:#141922;border:1px solid #2a3140;border-radius:16px;padding:14px;margin-bottom:6px}
+  #invite.on{display:flex}
+  #qr{background:#fff;padding:8px;border-radius:10px;flex:none;line-height:0}
+  #qr img{width:150px;height:150px;image-rendering:pixelated}
+  #invite p{margin:0;font-size:14px;line-height:1.5;color:#c9d1de}
+  #invite code{color:#fff;font-size:15px;word-break:break-all}
+  .or{text-align:center;color:#7d8696;font-size:13px;margin:16px 0 4px}
+  #codeIn{text-transform:uppercase;letter-spacing:.35em;text-align:center;font-weight:800;font-size:22px}
+  #lobbyErr{color:#ff6b5e;font-size:14px;min-height:18px;margin-top:8px;text-align:center}
+  #roomTag{position:absolute;left:10px;top:max(10px,env(safe-area-inset-top));background:#0009;color:#fff;border:1px solid #fff4;padding:6px 12px;font-size:13px;font-weight:700;letter-spacing:.08em;border-radius:20px}
+  #menu{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#000c;padding:20px;z-index:5}
+  #menu.on{display:flex}
+  #menu .card{background:#141922;border:1px solid #2a3140;border-radius:20px;padding:20px;width:100%;max-width:360px;text-align:center}
+  #menu .bigcode{font-size:46px;font-weight:900;letter-spacing:.25em;margin:4px 0 2px;padding-left:.25em}
+  #menu .lbl{font-size:12px;color:#9aa3b2;text-transform:uppercase;letter-spacing:.1em}
+  #menuQr{background:#fff;display:inline-block;padding:8px;border-radius:12px;line-height:0;margin:12px 0}
+  #menuQr img{width:170px;height:170px;image-rendering:pixelated}
+  #menu button{width:100%;margin-top:8px}
+  #menu .small{font-size:12px;color:#7d8696;margin:4px 0 0}
+  .help{font-size:13px;color:#7d8696;line-height:1.5;margin-top:18px}color:#7d8696;line-height:1.5;margin-top:18px}
+  /* ---------- oyun ---------- */
+  #game{background:#000}
+  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #touch{position:absolute;inset:0}
+  .hud{position:absolute;pointer-events:none;text-shadow:0 1px 3px #000}
+  #hpWrap{left:16px;bottom:max(18px,env(safe-area-inset-bottom));width:44%}
+  #hpBar{height:14px;border-radius:7px;background:#0008;border:1px solid #fff4;overflow:hidden}
+  #hpFill{height:100%;width:100%;background:linear-gradient(90deg,#3ddc84,#8ef0b5);transition:width .2s}
+  #hpText{font-weight:700;font-size:15px;margin-bottom:4px}
+  #ammo{right:16px;bottom:max(18px,env(safe-area-inset-bottom));font-size:30px;font-weight:800;text-align:right}
+  #ammo small{display:block;font-size:12px;font-weight:600;color:#ccc}
+  #board{right:10px;top:max(10px,env(safe-area-inset-top));background:#0009;border-radius:12px;padding:8px 10px;font-size:13px;min-width:150px}
+  #board .p{display:flex;align-items:center;gap:6px;margin:3px 0}
+  #board .dot{width:12px;height:12px;border-radius:50%;border:1px solid #fff8;flex:none}
+  #board .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px}
+  #board .me{font-weight:800}
+  #board .dead{opacity:.45;text-decoration:line-through}
+  #feed{left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 40px);font-size:14px;max-width:55%}
+  #feed div{background:#0008;padding:4px 8px;border-radius:8px;margin-bottom:4px;animation:fade 4s forwards}
+  @keyframes fade{0%,75%{opacity:1}100%{opacity:0}}
+  #status{left:0;right:0;top:42%;text-align:center;font-size:13px;color:#fffc;margin-top:60px}
+  #toast{left:0;right:0;top:30%;text-align:center;font-size:28px;font-weight:900;letter-spacing:1px;opacity:0;transition:opacity .15s}
+  #reloadBtn{position:absolute;right:16px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 64px);background:#0009;color:#fff;border:1px solid #fff4;padding:10px 14px;font-size:14px}
+  #menuBtn{position:absolute;left:10px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 52px);background:#0009;color:#fff;border:1px solid #fff4;padding:8px 12px;font-size:13px}
+  #dmg{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 40px rgba(255,0,0,.85);opacity:0;transition:opacity .35s}
+  #deadScreen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(80,0,0,.65);backdrop-filter:grayscale(1)}
+  #deadScreen h2{font-size:44px;margin:0}
+  #deadScreen p{font-size:18px}
+  /* tabanca */
+  #gun{position:absolute;left:50%;bottom:-8px;width:min(46vw,260px);transform-origin:50% 100%;transform:translateX(-38%);pointer-events:none;transition:transform .09s ease-out;filter:drop-shadow(0 6px 10px #000a)}
+  #gun.kick{transform:translateX(-38%) translateY(26px) rotate(-6deg) scale(1.03);transition:transform .03s}
+  #gun.reload{transform:translateX(-30%) translateY(60%) rotate(-25deg);transition:transform .35s}
+  #flash{opacity:0}
+  #gun.kick #flash{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ================= LOBİ ================= -->
+<section id="lobby" class="screen on">
+  <h1>Hayali <span>Tabanca</span></h1>
+  <p class="sub">Telefonunu tabanca gibi tut, arkadaşına nişan al, ekrana dokun. Aynı ortamda, davet koduyla, gerçek zamanlı.</p>
+
+  <div id="invite">
+    <div id="qr"></div>
+    <p><b>Telefonla okut, uygulamayı aç</b><br><code id="inviteUrl"></code><br>
+    Telefonun kamerasını QR koda tut, sonra
+    <b>Paylaş → Ana Ekrana Ekle</b> (iPhone) veya <b>⋮ → Uygulamayı yükle</b> (Android).</p>
+  </div>
+
+  <label>Adın</label>
+  <input id="name" maxlength="16" placeholder="ör. Kartal" autocomplete="off">
+
+  <label>1 · Tişört rengini kaydet (seni bu renkle tanıyacağız)</label>
+  <p class="sub" style="margin:0 0 8px;font-size:13px">Arka kamerayı kendi göğsüne/karnına doğru çevir ya da bir arkadaşın seni çeksin. Kutunun içi sadece tişörtün olsun.</p>
+  <div id="calibWrap">
+    <video id="calibVideo" playsinline muted></video>
+    <div id="calibBox"></div>
+    <div id="calibHint">Kamerayı aç, tişörtünü kutunun içine getir</div>
+  </div>
+  <div class="row">
+    <button class="ghost" id="calibStart" style="flex:1">Kamerayı aç</button>
+    <button class="ghost" id="calibSnap" style="flex:1" disabled>Rengi kaydet</button>
+    <div id="swatch"></div>
+  </div>
+
+  <label>2 · Oda</label>
+  <button class="primary" id="createBtn" style="margin-top:4px" disabled>＋ Yeni oda kur</button>
+  <div class="or">— veya davet koduyla katıl —</div>
+  <div class="row" style="margin-top:4px">
+    <input id="codeIn" maxlength="4" placeholder="KOD" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button class="primary" id="joinBtn" style="margin:0;width:auto;padding:14px 22px" disabled>Katıl</button>
+  </div>
+  <div id="lobbyErr"></div>
+
+  <p class="help">
+    <b>Nasıl çalışır?</b> Arka kamerada yapay zekâ (COCO‑SSD) insanları algılar. Nişangâh bir insanın üstündeyken
+    ateş edersen, o kişinin gövde rengi kayıtlı oyuncu renkleriyle karşılaştırılır; eşleşen oyuncu hasar alır.
+    Herkes birbirinden <b>belirgin farklı, düz renkli</b> bir tişört giyerse en iyi sonuç alınır.
+    4 isabet = vurulma, 5 sn sonra yeniden doğarsın.
+  </p>
+</section>
+
+<!-- ================= OYUN ================= -->
+<section id="game" class="screen">
+  <video id="cam" playsinline muted></video>
+  <canvas id="fx"></canvas>
+  <div id="touch"></div>
+  <div id="dmg"></div>
+
+  <svg id="gun" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="slide" x1="0" x2="1"><stop offset="0" stop-color="#2b2f36"/><stop offset=".5" stop-color="#4a505a"/><stop offset="1" stop-color="#22262c"/></linearGradient>
+      <linearGradient id="skin" x1="0" x2="1"><stop offset="0" stop-color="#b9805c"/><stop offset=".6" stop-color="#d79b73"/><stop offset="1" stop-color="#a86c4b"/></linearGradient>
+      <radialGradient id="fl"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#ffe680"/><stop offset=".7" stop-color="#ff8a00" stop-opacity=".7"/><stop offset="1" stop-color="#ff4000" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g id="flash"><circle cx="100" cy="22" r="34" fill="url(#fl)"/><path d="M100 -10 L108 18 L135 8 L112 28 L100 55 L88 28 L65 8 L92 18Z" fill="#fff6c0" opacity=".9"/></g>
+    <!-- namlu / sürgü (arkadan görünüm) -->
+    <path d="M70 40 L130 40 L138 150 L62 150Z" fill="url(#slide)" stroke="#111" stroke-width="2"/>
+    <rect x="94" y="30" width="12" height="12" rx="2" fill="#15181c"/>
+    <circle cx="100" cy="34" r="3" fill="#ff3"/>
+    <path d="M72 120 L88 120 L88 108 L112 108 L112 120 L128 120 L130 140 L70 140Z" fill="#15181c"/>
+    <circle cx="80" cy="116" r="2.5" fill="#ff3"/><circle cx="120" cy="116" r="2.5" fill="#ff3"/>
+    <!-- kabza + eller -->
+    <path d="M64 148 L136 148 L142 230 L58 230Z" fill="#1a1d22"/>
+    <path d="M40 160 C40 140 70 140 80 150 L82 230 L30 230 C26 200 34 180 40 160Z" fill="url(#skin)"/>
+    <path d="M160 160 C160 140 130 140 120 150 L118 230 L170 230 C174 200 166 180 160 160Z" fill="url(#skin)"/>
+    <path d="M78 150 C90 162 110 162 122 150 L124 175 C110 185 90 185 76 175Z" fill="#c88a63"/>
+  </svg>
+
+  <div id="feed" class="hud"></div>
+  <div id="board" class="hud"></div>
+  <div id="toast" class="hud"></div>
+  <div id="status" class="hud"></div>
+  <div id="hpWrap" class="hud"><div id="hpText">♥ 100</div><div id="hpBar"><div id="hpFill"></div></div></div>
+  <div id="ammo" class="hud"><span id="ammoN">8</span>/8<small>MERMİ</small></div>
+  <button id="reloadBtn">⟳ Doldur</button>
+  <button id="menuBtn">☰</button>
+  <button id="roomTag">ODA ----</button>
+  <div id="menu">
+    <div class="card">
+      <div class="lbl">Davet kodu</div>
+      <div class="bigcode" id="menuCode">----</div>
+      <div id="menuQr"></div>
+      <p class="small">Arkadaşın QR'ı okutsun ya da uygulamada bu kodu girsin.</p>
+      <button class="primary" id="shareBtn">Daveti paylaş</button>
+      <button class="ghost" id="resetBtn">Skorları sıfırla (oda sahibi)</button>
+      <button class="ghost" id="recolorBtn">Rengimi yeniden kaydet</button>
+      <button class="ghost" id="leaveBtn">Odadan çık</button>
+      <button class="ghost" id="closeMenu">Oyuna dön</button>
+    </div>
+  </div>
+  <div id="deadScreen"><h2>VURULDUN</h2><p id="deadBy"></p><p id="deadCount"></p></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const MAG = 8, MATCH_THRESHOLD = 32;   // Lab ΔE eşiği: büyütürsen daha toleranslı, ama karışma artar
+
+/* ---------------- durum ---------------- */
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
+let myColor = null, myId = null, ws = null, players = [], me = null;
+let model = null, persons = [], detecting = false;
+let ammo = MAG, reloading = false, lastFire = 0;
+const sampler = document.createElement("canvas"), sctx = sampler.getContext("2d", { willReadFrequently: true });
+
+/* ---------------- renk yardımcıları ---------------- */
+function rgb2lab([r, g, b]) {
+  [r, g, b] = [r, g, b].map(v => { v /= 255; return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; });
+  let x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047, y = r * 0.2126 + g * 0.7152 + b * 0.0722, z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  [x, y, z] = [f(x), f(y), f(z)];
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+// Işık değişimlerine karşı parlaklığı (L) yarı ağırlıkla say
+function colorDist(a, b) {
+  const A = rgb2lab(a), B = rgb2lab(b);
+  return Math.hypot((A[0] - B[0]) * 0.5, A[1] - B[1], A[2] - B[2]);
+}
+// Bölgedeki piksellerin medyanı (gölge/arka plana dayanıklı)
+function sampleRegion(video, rx, ry, rw, rh, mirror) {
+  const W = 160, H = Math.round(160 * video.videoHeight / video.videoWidth) || 120;
+  sampler.width = W; sampler.height = H;
+  sctx.drawImage(video, 0, 0, W, H);
+  let x = rx * W, y = ry * H, w = Math.max(2, rw * W), h = Math.max(2, rh * H);
+  if (mirror) x = W - x - w;
+  const d = sctx.getImageData(Math.round(x), Math.round(y), Math.round(w), Math.round(h)).data;
+  const R = [], G = [], B = [];
+  for (let i = 0; i < d.length; i += 4) { R.push(d[i]); G.push(d[i + 1]); B.push(d[i + 2]); }
+  const med = a => a.sort((p, q) => p - q)[a.length >> 1];
+  return [med(R), med(G), med(B)];
+}
+const css = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+
+/* ---------------- ses ---------------- */
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; }
+function noise(dur, freq, vol) {
+  const a = audio(), n = a.sampleRate * dur, buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = buf; f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol;
+  src.connect(f).connect(g).connect(a.destination); src.start();
+}
+function tone(freq, dur, vol = .2, type = "square") {
+  const a = audio(), o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, a.currentTime + dur);
+  o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + dur);
+}
+const sfx = {
+  shot: () => { noise(.25, 2500, 1); tone(90, .12, .5, "sine"); },
+  empty: () => tone(1800, .03, .15),
+  hitmark: () => { tone(1400, .06, .25); setTimeout(() => tone(2000, .05, .2), 40); },
+  hurt: () => { noise(.35, 400, 1.2); tone(60, .3, .6, "sine"); },
+  kill: () => [660, 880, 1320].forEach((f, i) => setTimeout(() => tone(f, .12, .2), i * 90)),
+  reload: () => { tone(300, .05, .2); setTimeout(() => tone(500, .05, .2), 600); },
+};
+
+/* ---------------- kamera ---------------- */
+// Her zaman arka kamera. Telefonda önce "exact" dene; arka kamerası olmayan cihazda (dizüstü) var olan kamerayı kullan.
+async function openCam(videoEl) {
+  if (videoEl.srcObject) videoEl.srcObject.getTracks().forEach(t => t.stop());
+  const size = { width: { ideal: 1280 }, height: { ideal: 720 } };
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { exact: "environment" }, ...size } }); }
+  catch { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, ...size } }); }
+  videoEl.srcObject = stream; await videoEl.play();
+}
+function stopCam(v) { if (v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; } }
+
+/* ---------------- lobi ---------------- */
+$("name").value = store.get("ht_name") || "";
+try { myColor = JSON.parse(store.get("ht_color")); } catch { }
+function refreshLobby() {
+  if (myColor) $("swatch").style.background = css(myColor);
+  const ready = !!($("name").value.trim() && myColor);
+  $("createBtn").disabled = !ready;
+  $("joinBtn").disabled = !(ready && $("codeIn").value.trim().length === 4);
+  $("lobbyErr").textContent = ready ? "" : (!$("name").value.trim() ? "Önce adını yaz" : "Önce tişört rengini kaydet");
+}
+$("name").oninput = refreshLobby;
+$("codeIn").oninput = () => { $("codeIn").value = $("codeIn").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); refreshLobby(); };
+// Davet bağlantısıyla gelindiyse kodu doldur
+const urlCode = new URLSearchParams(location.search).get("oda");
+if (urlCode) $("codeIn").value = urlCode.toUpperCase().slice(0, 4);
+refreshLobby();
+const APP_URL = location.origin + location.pathname;
+
+// Bilgisayardan açıldıysa telefonlar için QR göster
+if (!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && window.qrcode) {
+  $("inviteUrl").textContent = APP_URL;
+  const q = qrcode(0, "M"); q.addData(APP_URL); q.make(); $("qr").innerHTML = q.createImgTag(5, 0);
+  $("invite").classList.add("on");
+}
+
+$("calibStart").onclick = async () => {
+  if (!window.isSecureContext) return alert("Kamera için HTTPS gerekli. Adresi https:// ile açın.");
+  try { await openCam($("calibVideo")); $("calibSnap").disabled = false; $("calibHint").textContent = "Tişörtün kutunun içindeyken 'Rengi kaydet'"; }
+  catch (e) { alert("Kamera açılamadı: " + e.message); }
+};
+$("calibSnap").onclick = () => {
+  const v = $("calibVideo");
+  // Ekrandaki kutuyu (left 30% top 35% w 40% h 30%) object-fit:cover kırpmasını hesaba katarak video koordinatına çevir
+  const ew = v.clientWidth, eh = v.clientHeight, vw = v.videoWidth, vh = v.videoHeight;
+  const k = Math.max(ew / vw, eh / vh), fx = ew / (vw * k), fy = eh / (vh * k);
+  const mx = f => .5 + (f - .5) * fx, my = f => .5 + (f - .5) * fy;
+  myColor = sampleRegion(v, mx(.30), my(.35), .40 * fx, .30 * fy);
+  store.set("ht_color", JSON.stringify(myColor));
+  refreshLobby(); tone(880, .08);
+};
+let roomCode = null, pendingAction = null, gameStarted = false, wantOnline = false;
+$("createBtn").onclick = () => startGame({ t: "create" });
+$("joinBtn").onclick = () => startGame({ t: "join", code: $("codeIn").value.trim() });
+async function startGame(action) {
+  audio();
+  store.set("ht_name", $("name").value.trim());
+  $("lobbyErr").textContent = "Bağlanıyor…";
+  pendingAction = action; wantOnline = true;
+  connect();
+}
+async function enterGameScreen() {
+  stopCam($("calibVideo")); $("lobbyErr").textContent = "";
+  $("lobby").classList.remove("on"); $("game").classList.add("on");
+  if (!gameStarted) { gameStarted = true; loadModel(); requestAnimationFrame(draw); }
+  try { await openCam($("cam")); } catch (e) { alert("Arka kamera açılamadı: " + e.message); }
+  try { await navigator.wakeLock?.request("screen"); } catch { }
+}
+function backToLobby(msg) {
+  wantOnline = false; roomCode = null; me = null; players = [];
+  closeNet();
+  stopCam($("cam")); $("menu").classList.remove("on");
+  history.replaceState(null, "", location.pathname);
+  $("game").classList.remove("on"); $("lobby").classList.add("on");
+  $("lobbyErr").textContent = msg || "";
+}
+
+/* ---------------- ağ: sunucusuz, telefonlar arası (PeerJS / WebRTC) ----------------
+   Odayı kuran telefon "ev sahibi"dir: oyun kurallarını o çalıştırır.
+   Diğer telefonlar ona doğrudan bağlanır. Davet kodu = ev sahibinin bağlantı kimliği. */
+const PEER_PREFIX = "hayalitabanca-v1-";
+const CODE_CHARS = "ABCDEFGHJKLMNPRSTUVYZ23456789";
+const MAX_HP = 100, DAMAGE = 25, RESPAWN_MS = 5000, MIN_SHOT_GAP = 250, MAX_PLAYERS = 12;
+let peer = null, hostConn = null, host = null, joinTimer = null;
+
+class HostEngine {
+  constructor(code) {
+    this.code = code; this.players = new Map(); this.nextId = 1; this.hostId = null;
+    this.timer = setInterval(() => this.tick(), 500);
+  }
+  pub(p) {
+    return { id: p.id, name: p.name, color: p.color, hp: p.hp, kills: p.kills, deaths: p.deaths, alive: p.alive,
+             respawnIn: p.alive ? 0 : Math.max(0, (p.respawnAt - Date.now()) / 1000) };
+  }
+  broadcast(m) { for (const p of this.players.values()) p.send(m); }
+  state() { this.broadcast({ t: "state", code: this.code, host: this.hostId, players: [...this.players.values()].map(p => this.pub(p)) }); }
+  add(sendFn, profile) {
+    if (this.players.size >= MAX_PLAYERS) { sendFn({ t: "error", code: "full", text: "Oda dolu" }); return null; }
+    const id = this.nextId++;
+    const c = (profile.color || [128, 128, 128]).slice(0, 3).map(v => Math.max(0, Math.min(255, v | 0)));
+    const p = { id, send: sendFn, name: String(profile.name || "Oyuncu").slice(0, 16), color: c,
+                hp: MAX_HP, kills: 0, deaths: 0, alive: true, respawnAt: 0, lastShot: 0 };
+    this.players.set(id, p);
+    if (this.hostId === null) this.hostId = id;
+    sendFn({ t: "welcome", id, code: this.code });
+    this.broadcast({ t: "feed", text: `${p.name} odaya katıldı` }); this.state();
+    return id;
+  }
+  remove(id) {
+    const p = this.players.get(id); if (!p) return;
+    this.players.delete(id);
+    this.broadcast({ t: "feed", text: `${p.name} ayrıldı` }); this.state();
+  }
+  handle(id, m) {
+    const p = this.players.get(id); if (!p) return;
+    if (m.t === "fire") this.broadcast({ t: "fired", id });
+    else if (m.t === "leave") this.remove(id);
+    else if (m.t === "reset" && id === this.hostId) {
+      for (const q of this.players.values()) Object.assign(q, { hp: MAX_HP, kills: 0, deaths: 0, alive: true });
+      this.broadcast({ t: "feed", text: "Skorlar sıfırlandı" }); this.state();
+    } else if (m.t === "hit") {
+      const tg = this.players.get(m.target), now = Date.now();
+      if (!p.alive || !tg || !tg.alive || tg === p || now - p.lastShot < MIN_SHOT_GAP) return;
+      p.lastShot = now; tg.hp -= DAMAGE;
+      this.broadcast({ t: "hit", from: id, to: tg.id, dmg: DAMAGE });
+      if (tg.hp <= 0) {
+        Object.assign(tg, { hp: 0, alive: false, respawnAt: now + RESPAWN_MS }); tg.deaths++; p.kills++;
+        this.broadcast({ t: "kill", from: id, to: tg.id });
+        this.broadcast({ t: "feed", text: `${p.name} 🔫 ${tg.name}` });
+      }
+      this.state();
+    }
+  }
+  tick() {
+    let changed = false;
+    for (const p of this.players.values()) if (!p.alive) {
+      changed = true;
+      if (Date.now() >= p.respawnAt) { p.alive = true; p.hp = MAX_HP; this.broadcast({ t: "respawn", id: p.id }); }
+    }
+    if (changed) this.state();
+  }
+  close(reason) {
+    clearInterval(this.timer);
+    for (const p of this.players.values()) if (p.id !== this.hostId) p.send({ t: "error", code: "host_left", text: reason });
+  }
+}
+
+const randomCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.random() * CODE_CHARS.length | 0]).join("");
+const profile = () => ({ name: $("name").value.trim(), color: myColor });
+let myLocalId = null;
+
+function connect() {
+  closeNet();
+  if (!window.Peer) { backToLobby("Bağlantı kütüphanesi yüklenemedi. İnternet bağlantını kontrol et."); return; }
+  if (pendingAction.t === "create") createRoom(0); else joinRoom(pendingAction.code.toUpperCase());
+}
+
+function createRoom(tries) {
+  const code = randomCode();
+  peer = new Peer(PEER_PREFIX + code, { debug: 0 });
+  peer.on("open", () => {
+    host = new HostEngine(code);
+    myLocalId = host.add(m => setTimeout(() => onMsg(m)), profile());
+  });
+  peer.on("connection", conn => {
+    let pid = null;
+    conn.on("data", m => {
+      if (m && m.t === "join") { if (pid === null) pid = host && host.add(x => conn.open && conn.send(x), m); }
+      else if (pid !== null && host) host.handle(pid, m);
+    });
+    conn.on("close", () => { if (pid !== null && host) host.remove(pid); });
+  });
+  peer.on("disconnected", () => { if (wantOnline && peer && !peer.destroyed) peer.reconnect(); });
+  peer.on("error", e => {
+    if (e.type === "unavailable-id" && tries < 5) { peer.destroy(); createRoom(tries + 1); }
+    else if (!host) backToLobby("Oda kurulamadı (" + e.type + "). İnternet bağlantını kontrol et.");
+  });
+}
+
+function joinRoom(code) {
+  peer = new Peer({ debug: 0 });
+  joinTimer = setTimeout(() => backToLobby("Bağlanılamadı. Kod doğru mu, oda sahibinin uygulaması açık mı?"), 15000);
+  peer.on("open", () => {
+    hostConn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: "json" });
+    hostConn.on("open", () => hostConn.send({ t: "join", ...profile() }));
+    hostConn.on("data", m => { if (m && m.t === "welcome") clearTimeout(joinTimer); onMsg(m); });
+    hostConn.on("close", () => { if (wantOnline) { const c = roomCode; backToLobby("Oda sahibiyle bağlantı koptu."); if (c) { $("codeIn").value = c; refreshLobby(); $("lobbyErr").textContent = "Oda sahibiyle bağlantı koptu. Tekrar katılmayı dene."; } } });
+  });
+  peer.on("error", e => {
+    if (e.type === "peer-unavailable") backToLobby(`${code} kodlu oda bulunamadı`);
+    else if (wantOnline) backToLobby("Bağlantı hatası (" + e.type + ")");
+  });
+}
+
+function closeNet() {
+  clearTimeout(joinTimer);
+  if (host) { host.close("Oda sahibi oyunu kapattı"); host = null; }
+  const pr = peer; peer = null; hostConn = null; myLocalId = null;
+  if (pr) setTimeout(() => pr.destroy(), 300);   // son mesajlar gitsin
+}
+addEventListener("pagehide", () => { if (host) host.close("Oda sahibi oyunu kapattı"); });
+
+function send(m) {
+  if (host && myLocalId !== null) host.handle(myLocalId, m);
+  else if (hostConn && hostConn.open) hostConn.send(m);
+}
+function inviteLink() { return `${APP_URL}?oda=${roomCode}`; }
+function openMenu() {
+  $("menuCode").textContent = roomCode;
+  if (window.qrcode) { const q = qrcode(0, "M"); q.addData(inviteLink()); q.make(); $("menuQr").innerHTML = q.createImgTag(6, 0); }
+  const isHost = window._host === myId;
+  $("resetBtn").style.display = isHost ? "" : "none";
+  $("leaveBtn").textContent = isHost ? "Odayı kapat" : "Odadan çık";
+  $("menu").classList.add("on");
+}
+const nameOf = id => (players.find(p => p.id === id) || {}).name || "?";
+
+function onMsg(m) {
+  switch (m.t) {
+    case "welcome": {
+      myId = m.id; const first = !roomCode; roomCode = m.code;
+      $("roomTag").textContent = `＋ DAVET · ${roomCode}`;
+      history.replaceState(null, "", `${location.pathname}?oda=${roomCode}`);
+      if (first) { enterGameScreen(); if (pendingAction.t === "create") setTimeout(openMenu, 400); }
+      break;
+    }
+    case "error":
+      backToLobby(m.text);
+      break;
+    case "state":
+      window._host = m.host; players = m.players; me = players.find(p => p.id === myId) || me; renderBoard(); renderMe(); break;
+    case "feed": feed(m.text); break;
+    case "fired": if (m.id !== myId) tone(200 + Math.random() * 60, .05, .05, "sawtooth"); break;
+    case "hit":
+      if (m.to === myId) { sfx.hurt(); navigator.vibrate?.(200); $("dmg").style.opacity = 1; setTimeout(() => $("dmg").style.opacity = 0, 250); }
+      if (m.from === myId) { sfx.hitmark(); hitMarkerUntil = performance.now() + 250; toast(`İSABET! ${nameOf(m.to)}`, "#ffd23d"); }
+      break;
+    case "kill":
+      if (m.from === myId) { sfx.kill(); toast(`☠ ${nameOf(m.to)} VURULDU`, "#ff4d3d"); }
+      if (m.to === myId) { navigator.vibrate?.([300, 100, 300]); $("deadBy").textContent = `${nameOf(m.from)} seni vurdu`; }
+      break;
+    case "respawn": if (m.id === myId) { ammo = MAG; renderAmmo(); toast("YENİDEN DOĞDUN", "#3ddc84"); } break;
+  }
+}
+
+/* ---------------- HUD ---------------- */
+function renderBoard() {
+  const sorted = [...players].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+  $("board").innerHTML = "<b>SKOR</b>" + sorted.map(p =>
+    `<div class="p ${p.id === myId ? "me" : ""} ${p.alive ? "" : "dead"}"><span class="dot" style="background:${css(p.color)}"></span>
+     <span class="nm">${esc(p.name)}</span><span>${p.kills}/${p.deaths}</span></div>`).join("");
+}
+function renderMe() {
+  if (!me) return;
+  $("hpText").textContent = `♥ ${me.hp}`; $("hpFill").style.width = me.hp + "%";
+  $("hpFill").style.background = me.hp > 50 ? "linear-gradient(90deg,#3ddc84,#8ef0b5)" : me.hp > 25 ? "#ffb020" : "#ff4d3d";
+  $("deadScreen").style.display = me.alive ? "none" : "flex";
+  $("deadCount").textContent = me.alive ? "" : `Yeniden doğuş: ${Math.ceil(me.respawnIn)} sn`;
+}
+function renderAmmo() { $("ammoN").textContent = ammo; $("ammo").style.color = ammo ? "#fff" : "#ff4d3d"; }
+function feed(t) { const d = document.createElement("div"); d.textContent = t; $("feed").prepend(d); setTimeout(() => d.remove(), 4000); }
+let toastT; function toast(t, c) { const el = $("toast"); el.textContent = t; el.style.color = c; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 900); }
+function setStatus(t) { $("status").textContent = t; }
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------------- insan algılama ---------------- */
+async function loadModel() {
+  if (!window.cocoSsd) { setStatus("Yapay zekâ modeli yüklenemedi (internet?). Sadece renkle nişan alınacak."); return; }
+  setStatus("Yapay zekâ modeli yükleniyor…");
+  try {
+    model = await cocoSsd.load({ base: "lite_mobilenet_v2" });
+    setStatus(""); detectLoop();
+  } catch (e) { setStatus("Model hatası: " + e.message + " — sadece renkle nişan alınacak."); }
+}
+async function detectLoop() {
+  const v = $("cam");
+  if (v.readyState >= 2 && !detecting) {
+    detecting = true;
+    try {
+      const res = await model.detect(v, 6, 0.4);
+      // video koordinatlarında normalize [0..1]
+      persons = res.filter(r => r.class === "person").map(r => ({
+        x: r.bbox[0] / v.videoWidth, y: r.bbox[1] / v.videoHeight, w: r.bbox[2] / v.videoWidth, h: r.bbox[3] / v.videoHeight, score: r.score
+      }));
+    } catch { }
+    detecting = false;
+  }
+  setTimeout(detectLoop, 60);
+}
+// Ekran merkezi = video merkezi (object-fit: cover ortalar)
+function personAtCrosshair() {
+  return persons.filter(p => .5 >= p.x && .5 <= p.x + p.w && .5 >= p.y && .5 <= p.y + p.h)
+    .sort((a, b) => b.w * b.h - a.w * a.h)[0];   // en yakın (en büyük) kişi
+}
+
+/* ---------------- ateş ---------------- */
+function identify() {
+  const v = $("cam"), others = players.filter(p => p.id !== myId && p.alive);
+  let sample, person = null;
+  if (model) {
+    person = personAtCrosshair();
+    if (!person) return { reason: "Kimse yok" };
+    // gövde bölgesi: kutunun ortası, omuz altı
+    sample = sampleRegion(v, person.x + person.w * .35, person.y + person.h * .28, person.w * .30, person.h * .22);
+  } else {
+    sample = sampleRegion(v, .46, .46, .08, .08);
+  }
+  let best = null, bestD = Infinity;
+  for (const p of others) { const d = colorDist(sample, p.color); if (d < bestD) { bestD = d; best = p; } }
+  lastSample = { color: sample, until: performance.now() + 700, d: bestD };
+  if (!best || bestD > MATCH_THRESHOLD) return { reason: "Tanınmadı", sample };
+  return { target: best, sample };
+}
+let lastSample = null, hitMarkerUntil = 0, missText = null;
+
+function fire() {
+  audio();
+  if (!me || !me.alive || reloading) return;
+  const now = performance.now();
+  if (now - lastFire < 280) return;
+  lastFire = now;
+  if (ammo <= 0) { sfx.empty(); reload(); return; }
+  ammo--; renderAmmo();
+  sfx.shot(); navigator.vibrate?.(30);
+  const g = $("gun"); g.classList.remove("kick"); void g.offsetWidth; g.classList.add("kick"); setTimeout(() => g.classList.remove("kick"), 90);
+  send({ t: "fire" });
+  const r = identify();
+  if (r.target) send({ t: "hit", target: r.target.id });
+  else missText = { text: r.reason, until: now + 600 };
+  if (ammo === 0) setTimeout(reload, 350);
+}
+function reload() {
+  if (reloading || ammo === MAG) return;
+  reloading = true; sfx.reload(); $("gun").classList.add("reload");
+  setTimeout(() => { ammo = MAG; reloading = false; renderAmmo(); $("gun").classList.remove("reload"); }, 1300);
+}
+$("touch").addEventListener("pointerdown", e => { e.preventDefault(); fire(); });
+$("reloadBtn").onclick = reload;
+$("menuBtn").onclick = openMenu;
+$("roomTag").onclick = openMenu;
+$("closeMenu").onclick = () => $("menu").classList.remove("on");
+$("shareBtn").onclick = async () => {
+  const text = `Hayali Tabanca'da beni vurmaya çalış! Oda kodu: ${roomCode}`;
+  try {
+    if (navigator.share) await navigator.share({ title: "Hayali Tabanca", text, url: inviteLink() });
+    else { await navigator.clipboard.writeText(`${text}\n${inviteLink()}`); toast("Davet kopyalandı", "#3ddc84"); }
+  } catch { }
+};
+$("resetBtn").onclick = () => { send({ t: "reset" }); $("menu").classList.remove("on"); };
+$("leaveBtn").onclick = () => { send({ t: "leave" }); backToLobby(""); };
+$("recolorBtn").onclick = () => {
+  const c = roomCode, wasHost = !!host;
+  if (wasHost && !confirm("Oda sahibisin: rengini yeniden kaydedersen oda kapanır. Devam?")) return;
+  send({ t: "leave" }); backToLobby();
+  if (!wasHost) { $("codeIn").value = c; refreshLobby(); }
+  $("lobbyErr").textContent = wasHost ? "Rengini kaydet, sonra yeni oda kur." : "Rengini kaydet, sonra aynı koda tekrar katıl.";
+};
+document.addEventListener("keydown", e => { if (e.code === "Space") fire(); if (e.code === "KeyR") reload(); });
+
+/* ---------------- çizim (nişangâh, kutular) ---------------- */
+const fx = $("fx"), cx = fx.getContext("2d");
+function videoToScreen(nx, ny) {
+  const v = $("cam"), W = fx.width, H = fx.height, vw = v.videoWidth || 1, vh = v.videoHeight || 1;
+  const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
+  return [ox + nx * vw * s, oy + ny * vh * s, s];
+}
+function draw() {
+  const dpr = devicePixelRatio || 1;
+  if (fx.width !== innerWidth * dpr) { fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; }
+  cx.clearRect(0, 0, fx.width, fx.height);
+  const now = performance.now(), W = fx.width, H = fx.height, CX = W / 2, CY = H / 2;
+  const target = model ? personAtCrosshair() : null;
+
+  // algılanan kişiler
+  for (const p of persons) {
+    const [x, y] = videoToScreen(p.x, p.y), [x2, y2] = videoToScreen(p.x + p.w, p.y + p.h);
+    cx.strokeStyle = p === target ? "rgba(255,60,60,.9)" : "rgba(255,255,255,.35)";
+    cx.lineWidth = 2 * dpr; cx.setLineDash(p === target ? [] : [6 * dpr, 6 * dpr]);
+    corners(x, y, x2 - x, y2 - y, 18 * dpr);
+  }
+  cx.setLineDash([]);
+
+  // nişangâh
+  const r = 18 * dpr, hot = !!target;
+  cx.strokeStyle = hot ? "#ff3b30" : "#fff"; cx.lineWidth = 2.5 * dpr;
+  cx.shadowColor = "#000"; cx.shadowBlur = 4;
+  cx.beginPath(); cx.arc(CX, CY, r, 0, 7); cx.stroke();
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    cx.beginPath(); cx.moveTo(CX + dx * r * .5, CY + dy * r * .5); cx.lineTo(CX + dx * r * 1.6, CY + dy * r * 1.6); cx.stroke();
+  }
+  cx.fillStyle = hot ? "#ff3b30" : "#fff"; cx.beginPath(); cx.arc(CX, CY, 2 * dpr, 0, 7); cx.fill();
+  cx.shadowBlur = 0;
+
+  // isabet işareti
+  if (now < hitMarkerUntil) {
+    cx.strokeStyle = "#ffd23d"; cx.lineWidth = 3 * dpr;
+    for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      cx.beginPath(); cx.moveTo(CX + dx * 10 * dpr, CY + dy * 10 * dpr); cx.lineTo(CX + dx * 22 * dpr, CY + dy * 22 * dpr); cx.stroke();
+    }
+  }
+  // son örneklenen renk (hata ayıklama için)
+  if (lastSample && now < lastSample.until) {
+    cx.fillStyle = css(lastSample.color); cx.strokeStyle = "#fff"; cx.lineWidth = 2 * dpr;
+    cx.fillRect(CX + 34 * dpr, CY - 12 * dpr, 24 * dpr, 24 * dpr); cx.strokeRect(CX + 34 * dpr, CY - 12 * dpr, 24 * dpr, 24 * dpr);
+  }
+  if (missText && now < missText.until) {
+    cx.font = `700 ${15 * dpr}px system-ui`; cx.fillStyle = "#fffc"; cx.textAlign = "center";
+    cx.fillText(missText.text, CX, CY - 40 * dpr);
+  }
+  requestAnimationFrame(draw);
+}
+function corners(x, y, w, h, l) {
+  cx.beginPath();
+  cx.moveTo(x, y + l); cx.lineTo(x, y); cx.lineTo(x + l, y);
+  cx.moveTo(x + w - l, y); cx.lineTo(x + w, y); cx.lineTo(x + w, y + l);
+  cx.moveTo(x + w, y + h - l); cx.lineTo(x + w, y + h); cx.lineTo(x + w - l, y + h);
+  cx.moveTo(x + l, y + h); cx.lineTo(x, y + h); cx.lineTo(x, y + h - l);
+  cx.stroke();
+}
+setInterval(renderMe, 500);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
+</script>
+</body>
+</html>
